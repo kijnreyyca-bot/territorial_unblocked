@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#060b13">
+<title>Territorial — Conquer the World</title>
+<meta name="description" content="A fast, free territorial conquest strategy game. Claim land, outgrow your rivals and take over the world.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<canvas id="game" aria-label="Game map"></canvas>
+
+<!-- ============================== MENU ============================== -->
+<div id="menu" class="screen menu-screen">
+  <div class="menu-scene" aria-hidden="true">
+    <div class="orb orb-a"></div>
+    <div class="orb orb-b"></div>
+    <div class="orb orb-c"></div>
+    <div class="grid-lines"></div>
+  </div>
+
+  <main class="menu-inner">
+    <header class="brand">
+      <span class="brand-badge" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="26" height="26"><path d="M3 24 10 9l6 5 6-9 7 13v6H3z" fill="currentColor"/></svg>
+      </span>
+      <div class="brand-text">
+        <h1>TERRITORIAL</h1>
+        <p>Claim the map. Outgrow them all.</p>
+      </div>
+      <span class="brand-ver">v1.0</span>
+    </header>
+
+    <div class="menu-layout">
+      <section class="panel card-setup">
+        <h2 class="panel-title">New conquest</h2>
+
+        <label class="field">
+          <span class="field-label">Leader name</span>
+          <input id="opt-name" class="text-input" maxlength="14" spellcheck="false" autocomplete="off" value="Conqueror">
+        </label>
+
+        <div class="field">
+          <span class="field-label">Banner colour</span>
+          <div id="opt-colors" class="swatch-row" role="radiogroup" aria-label="Banner colour"></div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">Map</span>
+          <div id="opt-maps" class="chip-grid" role="radiogroup" aria-label="Map"></div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">Rivals <b id="opt-bots-val">14</b></span>
+          <input id="opt-bots" class="range" type="range" min="3" max="28" step="1" value="14">
+        </div>
+
+        <div class="field">
+          <span class="field-label">Difficulty</span>
+          <div id="opt-diff" class="chip-grid three" role="radiogroup" aria-label="Difficulty"></div>
+        </div>
+
+        <button id="btn-play" class="btn btn-primary btn-wide" type="button">Start conquest</button>
+        <p class="fineprint">Drag from your land to attack &middot; wheel to zoom &middot; right-drag to pan</p>
+      </section>
+
+      <aside class="panel card-info">
+        <h2 class="panel-title">How it works</h2>
+        <ol class="steps">
+          <li><b>Grow.</b> Every cell of land feeds your population.</li>
+          <li><b>Attack.</b> Spend troops to push your borders outward.</li>
+          <li><b>Adapt.</b> Neutral land is cheap; fortified rivals are not.</li>
+          <li><b>Dominate.</b> Hold 97% of the world to win.</li>
+        </ol>
+        <div class="legend">
+          <span class="dot dot-neutral"></span> Unclaimed
+          <span class="dot dot-enemy"></span> Rival
+          <span class="dot dot-water"></span> Sea
+        </div>
+        <p class="tip"><b>Tip:</b> boats cross water. Click the sea in the direction you want to land.</p>
+      </aside>
+    </div>
+
+    <footer class="menu-foot">
+      <span>An original browser strategy game.</span>
+      <span class="dot-sep">&middot;</span>
+      <span>No installs, no accounts.</span>
+    </footer>
+  </main>
+</div>
+
+<!-- =============================== HUD =============================== -->
+<div id="hud" class="hud" aria-hidden="true">
+
+  <div class="hud-top">
+    <div class="panel self-panel">
+      <span class="self-dot" id="self-dot"></span>
+      <div class="self-main">
+        <div class="self-name" id="self-name">Conqueror</div>
+        <div class="self-sub"><span id="self-land">0</span> cells &middot; <span id="self-pct">0.0%</span></div>
+      </div>
+      <div class="self-pop">
+        <span class="pop-value" id="self-pop">0</span>
+        <span class="pop-label">troops</span>
+      </div>
+    </div>
+
+    <div class="panel board-panel" id="board-panel">
+      <div class="board-head">
+        <span>Leaderboard</span>
+        <button class="icon-btn tiny" id="btn-board-toggle" type="button" aria-label="Collapse leaderboard" aria-expanded="true">&minus;</button>
+      </div>
+      <ol class="board" id="board"></ol>
+    </div>
+
+    <div class="hud-buttons">
+      <button class="icon-btn" id="btn-pause" type="button" title="Pause (Esc)" aria-label="Pause">&#10074;&#10074;</button>
+      <button class="icon-btn" id="btn-speed" type="button" title="Game speed" aria-label="Game speed">1&times;</button>
+      <button class="icon-btn" id="btn-sound" type="button" title="Sound" aria-label="Toggle sound">&#128266;</button>
+      <button class="icon-btn" id="btn-full" type="button" title="Fullscreen" aria-label="Fullscreen">&#9974;</button>
+      <button class="icon-btn" id="btn-menu" type="button" title="Main menu" aria-label="Main menu">&#9776;</button>
+    </div>
+  </div>
+
+  <div class="hud-bottom">
+    <div class="panel mini-panel">
+      <canvas id="minimap" width="252" height="142"></canvas>
+      <button class="mini-follow" id="btn-follow" type="button" aria-pressed="true">Follow me</button>
+    </div>
+
+    <div class="panel attack-panel">
+      <div class="attack-row">
+        <span class="attack-lab">Troops</span>
+        <input id="opt-troops" class="range" type="range" min="5" max="100" step="5" value="50">
+        <b id="opt-troops-val">50%</b>
+      </div>
+      <div class="attack-actions">
+        <button id="btn-attack" class="btn btn-primary" type="button">Attack all sides</button>
+        <button id="btn-boats" class="btn btn-ghost" type="button" title="Send a boat toward the sea">Boat</button>
+      </div>
+    </div>
+
+    <div class="panel feed-panel">
+      <div class="feed-head">World feed</div>
+      <ul id="feed" class="feed"></ul>
+    </div>
+  </div>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <div id="spectate-bar" class="spectate-bar" hidden>
+    Spectating &mdash; <span id="spec-name">&nbsp;</span>
+    <button id="btn-spectate-menu" class="link-btn" type="button">back to menu</button>
+  </div>
+</div>
+
+<!-- ============================== PAUSE ============================== -->
+<div id="pause-screen" class="screen overlay" hidden>
+  <div class="panel modal">
+    <div class="modal-kicker">Break</div>
+    <h2>Paused</h2>
+    <p class="muted">Take a breath. The world waits.</p>
+    <div class="modal-actions">
+      <button id="btn-resume" class="btn btn-primary" type="button">Resume</button>
+      <button id="btn-restart" class="btn" type="button">Restart</button>
+      <button id="btn-quit" class="btn btn-ghost" type="button">Quit to menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================== RESULT ============================= -->
+<div id="result-screen" class="screen overlay" hidden>
+  <div class="panel modal result-modal">
+    <div class="result-kicker" id="result-kicker">Victory</div>
+    <h2 id="result-title">World conquered</h2>
+    <p id="result-sub" class="muted"></p>
+    <div class="result-stats" id="result-stats"></div>
+    <ol class="board result-board" id="result-board"></ol>
+    <div class="modal-actions">
+      <button id="btn-again" class="btn btn-primary" type="button">Play again</button>
+      <button id="btn-result-menu" class="btn btn-ghost" type="button">Main menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================== LOADER ============================= -->
+<div id="loader" class="loader" hidden>
+  <div class="loader-ring"></div>
+  <p>Generating world&hellip;</p>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/mapgen.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/render.js"></script>
+<script src="js/input.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
