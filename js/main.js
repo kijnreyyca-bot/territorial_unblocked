@@ -53,6 +53,7 @@
         app.ui.startGame(g);
         app.renderer.setGame(g);
         app.input.attach(g);
+        app.input.enabled = true;
         app.input.fraction = app.settings.troops;
         app.ui.setFraction(app.settings.troops);
         app.ui.setSpeedLabel(g.speed);

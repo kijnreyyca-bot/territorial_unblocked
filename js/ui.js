@@ -294,6 +294,7 @@
       this.d['spectate-bar'].hidden = true;
       this.resultMode = 'end';
       this.hideResult();
+      this.d['pause-screen'].hidden = true;
       this.d['menu'].hidden = true;
       this.d['hud'].hidden = false;
       this.d['hud'].classList.add('active');
